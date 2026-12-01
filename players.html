@@ -88,7 +88,7 @@ button,select,input{font:inherit}
 #squadSheet{position:absolute;left:-10000px;top:0;width:794px;padding:44px 48px 36px;background:radial-gradient(ellipse at 85% 0,#173653 0,transparent 45%),#07111f;color:#f5f8fc;font-family:'DM Sans','Noto Sans Bengali',sans-serif;border-top:6px solid #c7f36b}
 #squadSheet .sh-top{display:flex;justify-content:space-between;align-items:center}
 .sh-brand{display:flex;align-items:center;gap:14px}
-.sh-crest{width:72px;height:72px;flex:0 0 72px;display:grid;place-items:center}.sh-crest img{width:100%;height:100%;object-fit:contain}
+.sh-crest{width:58px;height:58px;flex:0 0 58px;border:2px solid #c7f36b;border-radius:16px;display:grid;place-items:center;color:#c7f36b;font:900 20px 'Barlow Condensed';background:#142941}
 .sh-league{font:900 28px/1 'Barlow Condensed';letter-spacing:1px}
 .sh-sub{font:700 15px 'Barlow Condensed';letter-spacing:3px;color:#c7f36b;margin-top:4px}
 .sh-season{font:800 13px/1.3 'Barlow Condensed';letter-spacing:2px;color:#9aacc2;text-align:right}
@@ -137,13 +137,12 @@ button,select,input{font:inherit}
   .captain-phone{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="shared/dcl-chrome.css">
 </head>
 <body>
 <main class="wrap">
   <header class="top">
     <a class="brand" href="index.html">
-      <span class="crest"><img src="assets/dcl-logo.png" alt="DCL"></span>
+      <span class="crest">DCL</span>
       <span>
         <b>DAULATPUR CHAMPIONS LEAGUE</b>
         <small>ALL NIGHT OLYMPIC</small>
@@ -230,7 +229,7 @@ button,select,input{font:inherit}
       <button class="team-card ${selectedTeamId === t.id ? 'active' : ''}" type="button" data-team="${esc(t.id)}">
         ${teamLogo(t)
           ? `<img class="team-logo" src="${esc(teamLogo(t))}" alt="" crossorigin="anonymous">`
-          : `<img class="team-logo" src="assets/dcl-logo.png" alt="DCL">`}
+          : `<span class="team-logo team-fallback">DCL</span>`}
         <span>
           <strong>${esc(teamName(t))}</strong>
           <small>${lang === 'en' ? 'VIEW TEAM SQUAD' : 'স্কোয়াড দেখুন'}</small>
@@ -274,7 +273,7 @@ button,select,input{font:inherit}
         <div class="team-banner">
           ${teamLogo(t)
             ? `<img class="team-banner-logo" src="${esc(teamLogo(t))}" alt="" crossorigin="anonymous">`
-            : `<img class="team-banner-logo" src="assets/dcl-logo.png" alt="DCL">`}
+            : `<div class="team-banner-logo team-fallback">DCL</div>`}
           <div>
             <div class="eyebrow">DAULATPUR CHAMPIONS LEAGUE · 2026–27</div>
             <h2>${esc(teamName(t))}</h2>
@@ -361,7 +360,7 @@ button,select,input{font:inherit}
     return `
       <div class="sh-top">
         <div class="sh-brand">
-          <div class="sh-crest"><img src="assets/dcl-logo.png" alt="DCL"></div>
+          <div class="sh-crest">DCL</div>
           <div>
             <div class="sh-league">DAULATPUR CHAMPIONS LEAGUE</div>
             <div class="sh-sub">ALL NIGHT OLYMPIC</div>
@@ -373,7 +372,7 @@ button,select,input{font:inherit}
       <div class="sh-team">
         ${teamLogo(t)
           ? `<img class="sh-logo" src="${esc(teamLogo(t))}" alt="" crossorigin="anonymous">`
-          : `<img class="sh-logo" src="assets/dcl-logo.png" alt="DCL">`}
+          : `<div class="sh-logo sh-logo-fb">DCL</div>`}
         <div>
           <div class="sh-label">${en ? 'TEAM' : 'দল'}</div>
           <h1>${esc(teamName(t))}</h1>
@@ -526,6 +525,5 @@ button,select,input{font:inherit}
   init();
 })();
 </script>
-<script src="shared/dcl-chrome.js" defer data-hide="header.top,footer.footer" data-lang="#langBtn"></script>
 </body>
 </html>
