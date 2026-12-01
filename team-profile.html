@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Profile | Daulatpur Champions League</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script>
+<style>
+:root{--green:#087b4b;--dark:#071d17;--muted:#60736b;--line:#e3ebe6}*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:var(--dark);font:15px/1.5 system-ui,Arial,sans-serif}.wrap{max-width:1000px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{font-weight:900;color:var(--green);letter-spacing:.08em}.btn{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 15px;font-weight:700;cursor:pointer}.btn.secondary{background:#e3eee8;color:var(--dark)}.hero{background:linear-gradient(130deg,#071d17,#0a6240);color:white;border-radius:22px;padding:28px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}.logo{width:110px;height:110px;border-radius:18px;background:#ffffff18;object-fit:contain;padding:10px}.captain{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #ffffff80}.hero h1{margin:0;font-size:clamp(26px,5vw,42px)}.muted{color:var(--muted)}.hero .muted{color:#c6e2d4}.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.stat{background:#ffffff18;padding:8px 12px;border-radius:10px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}.panel h2{margin:0 0 14px}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}.player{display:flex;align-items:center;gap:10px}.player img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e8efeb}.actions{display:flex;gap:8px;flex-wrap:wrap}.error{color:#a22}.empty{padding:25px;text-align:center;color:var(--muted)}@media(max-width:600px){.wrap{padding:14px}.panel{padding:14px}.table th,.table td{padding:8px 5px;font-size:13px}}@media print{body{background:white}.top,.actions{display:none!important}.wrap{max-width:none;padding:0}.hero,.panel{break-inside:avoid;box-shadow:none}.panel{border:1px solid #ccc}}
+</style></head>
+<body><main class="wrap">
+<div class="top"><div class="brand">DCL · 2026–27</div><div class="actions"><button class="btn secondary" id="shareBtn">Share Team</button><button class="btn secondary" id="pngBtn">Download PNG</button><button class="btn" id="pdfBtn">Download PDF</button></div></div>
+<div id="content"><div class="empty">Loading team profile…</div></div>
+</main>
+<script>
+(async()=>{
+ const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const cfg=window.supabase?.createClient?null:null;
+ if(!window.DCL_SUPABASE_URL||!window.DCL_SUPABASE_ANON_KEY){$("#content").innerHTML='<p class="error">Supabase configuration is missing.</p>';return;}
+ const db=window.supabase.createClient(window.DCL_SUPABASE_URL,window.DCL_SUPABASE_ANON_KEY),id=new URLSearchParams(location.search).get("id");
+ if(!id){$("#content").innerHTML='<p class="error">Team ID is missing.</p>';return;}
+ const [tr,pr]=await Promise.all([db.from("dcl_teams").select("*").eq("id",id).eq("is_published",true).single(),db.from("dcl_players").select("*").eq("team_id",id).eq("is_published",true).order("jersey_number")]);
+ if(tr.error){$("#content").innerHTML='<p class="error">Team not found or not published.</p>';return;}
+ const t=tr.data,players=pr.data||[];
+ const photo=p=>p.photo_url||"";
+ $("#content").innerHTML=`<section class="hero"><img class="logo" src="${esc(t.logo_url||"")}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:180px"><div class="muted">OFFICIAL TEAM PROFILE</div><h1>${esc(t.name_en)}</h1><div>${esc(t.name_bn||"")}</div><div class="stats"><span class="stat">${players.length} Players</span><span class="stat">DCL 2026–27</span></div></div><div style="text-align:center">${t.captain_photo_url?`<img class="captain" src="${esc(t.captain_photo_url)}">`:""}<div><b>${esc(t.captain_name||"Captain")}</b></div><small class="muted">CAPTAIN</small></div></section>
+ <section class="panel"><h2>Official Squad</h2>${players.length?`<table class="table"><thead><tr><th>SL</th><th>Player</th><th>Jersey</th><th>Position</th></tr></thead><tbody>${players.map((p,i)=>`<tr><td>${i+1}</td><td><div class="player">${p.photo_url?`<img src="${esc(photo(p))}">`:""}<b>${esc(p.player_name)}</b></div></td><td>#${esc(p.jersey_number??"—")}</td><td>${esc(p.position||"—")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No approved players have been published yet.</div>'}</section>`;
+ $("#shareBtn").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#shareBtn").textContent="Link Copied";}catch(e){prompt("Copy team profile link",location.href)}};
+ $("#pdfBtn").onclick=()=>window.print();
+ $("#pngBtn").onclick=async()=>{const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),w=1080,row=76,h=300+players.length*row;canvas.width=w;canvas.height=h;ctx.fillStyle="#071d17";ctx.fillRect(0,0,w,210);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText(t.name_en,48,95);ctx.font="24px Arial";ctx.fillText("OFFICIAL SQUAD · DCL 2026–27",48,145);ctx.fillStyle="#087b4b";ctx.fillRect(0,210,w,h-210);ctx.fillStyle="#fff";ctx.font="bold 25px Arial";ctx.fillText("SL",48,260);ctx.fillText("PLAYER NAME",150,260);ctx.fillText("NO.",850,260);ctx.fillText("POSITION",920,260);players.forEach((p,i)=>{let y=300+i*row;ctx.fillStyle=i%2?"#ffffff":"#eaf3ed";ctx.fillRect(30,y,w-60,row-4);ctx.fillStyle="#09251b";ctx.font="22px Arial";ctx.fillText(String(i+1).padStart(2,"0"),48,y+43);ctx.fillText(String(p.player_name||"").slice(0,38),150,y+43);ctx.fillText(String(p.jersey_number??"—"),850,y+43);ctx.font="18px Arial";ctx.fillText(String(p.position||"—").slice(0,18),920,y+43)});const a=document.createElement("a");a.download=(t.name_en||"team").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-squad.png";a.href=canvas.toDataURL("image/png");a.click();};
+})();
+</script></body></html>
