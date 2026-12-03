@@ -16,6 +16,28 @@
   <script src="supabase-config.js"></script>
 <link rel="stylesheet" href="shared/dcl-chrome.css">
 <link rel="stylesheet" href="themes/admin.css">
+<style id="dcl-admin-fixes">
+.m-topbar,.side-backdrop{display:none}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filter-row input,.filter-row select{flex:1 1 180px;min-width:0;border:1px solid var(--line);border-radius:10px;background:#091523;color:var(--text);padding:10px 12px;outline:none;font:inherit}
+.filter-row input:focus,.filter-row select:focus{border-color:var(--blue)}
+@media(max-width:720px){
+  .m-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:fixed;top:0;left:0;right:0;height:56px;padding:0 12px;background:#091625;border-bottom:1px solid var(--line);z-index:40}
+  .m-title{font-size:13px;letter-spacing:1.2px;font-weight:800}
+  .m-menu-btn{width:40px;height:38px;border:1px solid var(--line);border-radius:9px;background:#101d2d;color:var(--text);font-size:18px}
+  .m-signout{padding:9px 12px;border:1px solid #5a3440;border-radius:9px;background:#3b2227;color:#ffb3b3;font-weight:800;font-size:12px}
+  .sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;width:270px!important;height:100vh!important;display:flex!important;flex-direction:column;padding:20px 14px!important;transform:translateX(-105%);transition:transform .25s ease;z-index:60;overflow-y:auto;box-shadow:8px 0 30px #0008}
+  .sidebar.open{transform:none}
+  .side-label{display:block!important;padding:0 12px 10px}
+  .sidebar nav{display:grid!important;overflow:visible!important;gap:5px}
+  .nav-item{white-space:normal!important;padding:12px!important}
+  .nav-item>span:first-child{display:inline-block!important}
+  .sidebar-bottom{display:block!important;margin-top:auto;padding-top:14px}
+  .side-backdrop{display:block;position:fixed;inset:0;z-index:55;background:#020811b3;opacity:0;pointer-events:none;transition:opacity .25s}
+  .side-backdrop.show{opacity:1;pointer-events:auto}
+  .main-area{margin:0!important;padding:72px 13px 18px!important}
+}
+</style>
 </head>
 <body>
   <div id="loginView" class="login-shell">
@@ -37,6 +59,8 @@
   </div>
 
   <div id="appView" class="app-shell hidden">
+    <div class="m-topbar"><button id="menuToggle" class="m-menu-btn" type="button" aria-label="Menu">☰</button><b class="m-title">DCL ADMIN</b><button id="mSignOutBtn" class="m-signout" type="button" data-i18n="signOut">Logout</button></div>
+    <div id="sideBackdrop" class="side-backdrop"></div>
     <aside class="sidebar">
       <a class="brand" href="./"><span class="brand-mark small"><img src="assets/dcl-logo.png" alt="DCL" style="width:100%;height:100%;object-fit:contain"></span><span><b>DAULATPUR</b><small>CHAMPION LEAGUE</small></span></a>
       <div class="side-label" data-i18n="workspace">WORKSPACE</div>
@@ -130,11 +154,11 @@
       </section>
       <section id="playerSubmissionsPage" class="page hidden">
         <div class="section-toolbar"><div><h2>Player submissions</h2><p class="muted">Review squad lists submitted by team captains. Approve to publish players under the selected team.</p></div><button id="refreshPlayerSubmissions" class="btn secondary">Refresh</button></div>
-        <div class="panel"><div class="table-wrap" id="playerSubmissionsList"><div class="empty">Loading submissions…</div></div></div>
+        <div class="filter-row"><input id="submissionSearch" type="search" placeholder="Search by team, captain, player name, jersey, phone…"></div><div class="panel"><div class="table-wrap" id="playerSubmissionsList"><div class="empty">Loading submissions…</div></div></div>
       </section>
       <section id="playersPage" class="page hidden">
         <div class="section-toolbar"><div><h2>Player Profiles</h2><p class="muted">Add players to their teams. These profiles appear on the public website.</p></div></div>
-        <div class="content-grid"><form id="playerForm" class="panel form-grid"><h3>Add player</h3><label>Player name<input id="playerName" required></label><label>Team<select id="playerTeam" required></select></label><label>Jersey number<input id="playerNumber" type="number" min="0"></label><label>Player photo URL<input id="playerPhotoUrl" type="url" placeholder="https://…"></label><label>Position<select id="playerPosition"><option value="">Select position</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option><option>Utility</option></select></label><label>Appearances<input id="playerAppearances" type="number" min="0" value="0"></label><label>Assists<input id="playerAssists" type="number" min="0" value="0"></label><label>Man of the Match<input id="playerMotm" type="number" min="0" value="0"></label><label>Short bio (optional)<input id="playerBio" maxlength="300" placeholder="Player introduction"></label><button class="btn primary" type="submit">Save player</button><p id="playerMessage" class="message"></p></form><article class="panel"><h3>Player list</h3><div id="playersList"></div></article></div>
+        <div class="content-grid"><form id="playerForm" class="panel form-grid"><h3>Add player</h3><label>Player name<input id="playerName" required></label><label>Team<select id="playerTeam" required></select></label><label>Jersey number<input id="playerNumber" type="number" min="0"></label><label>Player photo URL<input id="playerPhotoUrl" type="url" placeholder="https://…"></label><label>Position<select id="playerPosition"><option value="">Select position</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option><option>Utility</option></select></label><label>Appearances<input id="playerAppearances" type="number" min="0" value="0"></label><label>Assists<input id="playerAssists" type="number" min="0" value="0"></label><label>Man of the Match<input id="playerMotm" type="number" min="0" value="0"></label><label>Short bio (optional)<input id="playerBio" maxlength="300" placeholder="Player introduction"></label><button class="btn primary" type="submit">Save player</button><p id="playerMessage" class="message"></p></form><article class="panel"><h3>Player list</h3><div class="filter-row"><select id="playerTeamFilter"><option value="">All teams</option></select><input id="playerSearch" type="search" placeholder="Search name, jersey, position, team…"></div><div id="playersList"></div></article></div>
       </section>
       <section id="galleryPage" class="page hidden">
         <div class="section-toolbar"><div><h2>Gallery</h2><p class="muted">Publish photos using a public image URL. Uploading files requires a configured Supabase Storage bucket.</p></div></div>
@@ -224,7 +248,7 @@
     if(scroll)window.scrollTo({top:0,behavior:"smooth"});
     if(page==="live")renderLiveSelector(); if(page==="applications")renderApplications(); if(page==="teams")renderTeams();if(page==="matches")renderMatches();if(page==="content")loadContent();if(page==="players")loadPlayers();if(page==="playerSubmissions")loadPlayerSubmissions();if(page==="gallery")loadGallery();
   }
-  $("#sideNav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)setPage(b.dataset.page);});
+  $("#sideNav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b){setPage(b.dataset.page);closeDrawer();}});
   document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(b)setPage(b.dataset.goto);});
   async function safeQuery(table,select="*"){const {data,error}=await client.from(table).select(select);if(error)throw error;return data||[];}
   async function refreshAll(){
@@ -256,19 +280,36 @@
       playerSubmissions=data||[];
       const pending=playerSubmissions.filter(x=>(x.status||"pending")==="pending").length;
       const badge=$("#playerSubmissionBadge"); if(badge) badge.textContent=pending;
-      if(!playerSubmissions.length){el.innerHTML='<div class="empty">No player submissions received yet.</div>';return;}
-      el.innerHTML=playerSubmissions.map(s=>{
-        const team=teams.find(t=>String(t.id)===String(s.team_id));
-        const roster=Array.isArray(s.players)?s.players:[];
-        const names=roster.map(p=>`<li>${escapeHtml(p.player_name||"—")} ${p.jersey_number!==null&&p.jersey_number!==""?`<small>#${escapeHtml(p.jersey_number)}</small>`:""} <small>· ${escapeHtml(p.position||"Position not selected")}</small></li>`).join("");
-        const pending=(s.status||"pending")==="pending";
-        return `<article class="event-list-item" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${escapeHtml(team?teamDisplayName(team):"Unknown team")}</b>${statusTag(s.status)}</div><p style="margin:8px 0">Captain: <b>${escapeHtml(s.captain_name||"—")}</b> · Phone: ${escapeHtml(s.phone||"—")}</p><p class="muted" style="margin:4px 0">Submitted: ${s.created_at?new Date(s.created_at).toLocaleString():"—"}</p><ol style="line-height:1.8;padding-left:22px">${names}</ol>${s.contact_note?`<p>Note: ${escapeHtml(s.contact_note)}</p>`:""}${pending?`<div class="table-actions"><button class="mini-btn" data-approve-player-submission="${escapeHtml(s.id)}">Approve & publish players</button><button class="mini-btn danger" data-reject-player-submission="${escapeHtml(s.id)}">Reject</button></div>`:""}</article>`;
-      }).join("");
+      renderPlayerSubmissions();
     }catch(e){el.innerHTML=`<div class="empty">Could not load submissions: ${escapeHtml(e.message)}</div>`;toast(e.message);}
   }
+  function renderPlayerSubmissions(){
+    const el=$("#playerSubmissionsList"); if(!el) return;
+    const q=($("#submissionSearch")?.value||"").trim().toLowerCase();
+    if(!playerSubmissions.length){el.innerHTML='<div class="empty">No player submissions received yet.</div>';return;}
+    const list=playerSubmissions.filter(s=>{
+      if(!q) return true;
+      const team=teams.find(t=>String(t.id)===String(s.team_id));
+      const roster=Array.isArray(s.players)?s.players:[];
+      const hay=[team?teamDisplayName(team):"",team?.name_bn,s.captain_name,s.phone,s.contact_note,
+        ...roster.map(p=>`${p.player_name||""} ${p.jersey_number??""} ${p.position||""}`)]
+        .filter(v=>v!=null).join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+    if(!list.length){el.innerHTML='<div class="empty">No submissions match your search.</div>';return;}
+    el.innerHTML=list.map(s=>{
+      const team=teams.find(t=>String(t.id)===String(s.team_id));
+      const roster=Array.isArray(s.players)?s.players:[];
+      const names=roster.map(p=>`<li>${escapeHtml(p.player_name||"—")} ${p.jersey_number!==null&&p.jersey_number!==""?`<small>#${escapeHtml(p.jersey_number)}</small>`:""} <small>· ${escapeHtml(p.position||"Position not selected")}</small></li>`).join("");
+      const pending=(s.status||"pending")==="pending";
+      return `<article class="event-list-item" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${escapeHtml(team?teamDisplayName(team):"Unknown team")}</b>${statusTag(s.status)}</div><p style="margin:8px 0">Captain: <b>${escapeHtml(s.captain_name||"—")}</b> · Phone: ${escapeHtml(s.phone||"—")}</p><p class="muted" style="margin:4px 0">Submitted: ${s.created_at?new Date(s.created_at).toLocaleString():"—"}</p><ol style="line-height:1.8;padding-left:22px">${names}</ol>${s.contact_note?`<p>Note: ${escapeHtml(s.contact_note)}</p>`:""}${pending?`<div class="table-actions"><button class="mini-btn" data-approve-player-submission="${escapeHtml(s.id)}">Approve & publish players</button><button class="mini-btn danger" data-reject-player-submission="${escapeHtml(s.id)}">Reject</button></div>`:""}</article>`;
+    }).join("");
+  }
+  $("#submissionSearch").addEventListener("input",renderPlayerSubmissions);
+  $("#refreshPlayerSubmissions").addEventListener("click",loadPlayerSubmissions);
   function renderTeams(){
     const el=$("#teamsTable");if(!teams.length){el.innerHTML=`<div class="empty">No teams found. Add the first team.</div>`;return;}
-    el.innerHTML=`<table><thead><tr><th>Team (English)</th><th>দলের নাম (বাংলা)</th><th>Captain</th><th>Published</th><th>Actions</th></tr></thead><tbody>${teams.map(t=>`<tr><td><b>${escapeHtml(t.name_en||"—")}</b></td><td>${escapeHtml(t.name_bn||"—")}</td><td>${escapeHtml(t.captain_name||"—")}</td><td>${t.is_published?"Yes":"No"}</td><td><div class="table-actions"><button class="mini-btn" data-edit-team="${escapeHtml(t.id)}">Edit</button><button class="mini-btn danger" data-delete-team="${escapeHtml(t.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
+    el.innerHTML=`<table><thead><tr><th>Team (English)</th><th>দলের নাম (বাংলা)</th><th>Captain</th><th>Published</th><th>Actions</th></tr></thead><tbody>${teams.map(t=>`<tr><td><b>${escapeHtml(t.name_en||"—")}</b></td><td>${escapeHtml(t.name_bn||"—")}</td><td>${escapeHtml(t.captain_name||"—")}</td><td>${t.is_published?"Yes":"No"}</td><td><div class="table-actions"><button class="mini-btn" data-team-players="${escapeHtml(t.id)}">Players</button><button class="mini-btn" data-edit-team="${escapeHtml(t.id)}">Edit</button><button class="mini-btn danger" data-delete-team="${escapeHtml(t.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
   }
   function renderMatches(){
     const el=$("#matchesTable");if(!matches.length){el.innerHTML=`<div class="empty">No fixtures yet. Create the first match.</div>`;return;}
@@ -357,11 +398,11 @@
   });
   function openDialog(title,fields,onSave){
     $("#dialogTitle").textContent=title;$("#dialogMessage").textContent="";
-    $("#dialogFields").innerHTML=fields.map(f=>`<label>${escapeHtml(f.label)}${f.type==="select"?`<select name="${escapeHtml(f.name)}">${f.options.map(o=>`<option value="${escapeHtml(o.value)}" ${String(o.value)===String(f.value)?"selected":""}>${escapeHtml(o.label)}</option>`).join("")}</select>`:`<input name="${escapeHtml(f.name)}" type="${f.type||"text"}" value="${escapeHtml(f.value??"")}" ${f.required?"required":""} ${f.min!==undefined?`min="${f.min}"`:""}>`}</label>`).join("");
+    $("#dialogFields").innerHTML=fields.map(f=>`<label>${escapeHtml(f.label)}${f.type==="select"?`<select name="${escapeHtml(f.name)}">${f.options.map(o=>`<option value="${escapeHtml(o.value)}" ${String(o.value)===String(f.value)?"selected":""}>${escapeHtml(o.label)}</option>`).join("")}</select>`:`<input name="${escapeHtml(f.name)}" type="${f.type||"text"}" ${f.accept?`accept="${f.accept}"`:""} ${f.type==="file"?"":`value="${escapeHtml(f.value??"")}"`} ${f.required?"required":""} ${f.min!==undefined?`min="${f.min}"`:""}>`}</label>`).join("");
     const dlg=$("#editDialog");dlg.showModal();
     $("#dialogSave").onclick=async ev=>{ev.preventDefault();const data=Object.fromEntries(new FormData($("#editForm")).entries());try{await onSave(data);dlg.close();await refreshAll();toast("Saved successfully");}catch(err){setMessage($("#dialogMessage"),err.message,true);}};
   }
-  $("#addTeamBtn").addEventListener("click",()=>openDialog("Add team",[{name:"name_en",label:"Team name (English)",required:true},{name:"name_bn",label:"দলের নাম (বাংলা)"},{name:"captain_name",label:"Captain name"},{name:"captain_photo_url",label:"Captain photo URL"},{name:"logo_url",label:"Team logo URL"},{name:"sort_order",label:"Display order",type:"number",value:teams.length+1,min:1},{name:"is_published",label:"Publish team?",type:"select",value:"true",options:[{value:"false",label:"No — keep hidden"},{value:"true",label:"Yes — publish"}]}],async d=>{const {error}=await client.from("dcl_teams").insert({name_en:d.name_en.trim(),name_bn:d.name_bn.trim()||null,captain_name:d.captain_name.trim()||null,captain_photo_url:d.captain_photo_url.trim()||null,logo_url:d.logo_url.trim()||null,sort_order:Number(d.sort_order||teams.length+1),is_published:d.is_published==="true",created_at:new Date().toISOString(),updated_at:new Date().toISOString()});if(error)throw error;}));
+  $("#addTeamBtn").addEventListener("click",()=>openDialog("Add team",[{name:"name_en",label:"Team name (English)",required:true},{name:"name_bn",label:"দলের নাম (বাংলা)"},{name:"captain_name",label:"Captain name"},{name:"captain_photo_url",label:"Captain photo URL"},{name:"captain_photo_file",label:"Or upload captain photo from device",type:"file",accept:"image/*"},{name:"logo_url",label:"Team logo URL"},{name:"sort_order",label:"Display order",type:"number",value:teams.length+1,min:1},{name:"is_published",label:"Publish team?",type:"select",value:"true",options:[{value:"false",label:"No — keep hidden"},{value:"true",label:"Yes — publish"}]}],async d=>{const {error}=await client.from("dcl_teams").insert({name_en:d.name_en.trim(),name_bn:d.name_bn.trim()||null,captain_name:d.captain_name.trim()||null,captain_photo_url:(await uploadPhoto(d.captain_photo_file,"captains"))||d.captain_photo_url.trim()||null,logo_url:d.logo_url.trim()||null,sort_order:Number(d.sort_order||teams.length+1),is_published:d.is_published==="true",created_at:new Date().toISOString(),updated_at:new Date().toISOString()});if(error)throw error;}));
   $("#addMatchBtn").addEventListener("click",()=>openDialog("Create fixture",[
     {name:"round_name",label:"Round",value:"Round of 32",required:true},{name:"match_number",label:"Match number",type:"number",value:1,min:1},
     {name:"home_team_id",label:"Home team",type:"select",options:[{value:"",label:"TBD"},...teams.map(t=>({value:t.id,label:teamDisplayName(t)}))]},
@@ -409,7 +450,7 @@
       const s=playerSubmissions.find(x=>String(x.id)===rejectSubmissionBtn.dataset.rejectPlayerSubmission);
       if(s&&confirm("Reject this player submission?")){const {error}=await client.from("dcl_player_submissions").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",s.id);if(error)toast(error.message);else{toast("Submission rejected");await loadPlayerSubmissions();}}
     }
-    const te=e.target.closest("[data-edit-team]");if(te){const t=teams.find(x=>String(x.id)===te.dataset.editTeam);if(!t)return;openDialog("Edit team",[{name:"name_en",label:"Team name (English)",value:t.name_en,required:true},{name:"name_bn",label:"দলের নাম (বাংলা)",value:t.name_bn||""},{name:"captain_name",label:"Captain name",value:t.captain_name||""},{name:"captain_photo_url",label:"Captain photo URL",value:t.captain_photo_url||""},{name:"logo_url",label:"Team logo URL",value:t.logo_url||""},{name:"sort_order",label:"Display order",type:"number",value:t.sort_order||1,min:1},{name:"is_published",label:"Publish team?",type:"select",value:String(!!t.is_published),options:[{value:"false",label:"No — keep hidden"},{value:"true",label:"Yes — publish"}]}],async d=>{const {error}=await client.from("dcl_teams").update({name_en:d.name_en.trim(),name_bn:d.name_bn.trim()||null,captain_name:d.captain_name.trim()||null,captain_photo_url:d.captain_photo_url.trim()||null,logo_url:d.logo_url.trim()||null,sort_order:Number(d.sort_order||1),is_published:d.is_published==="true",updated_at:new Date().toISOString()}).eq("id",t.id);if(error)throw error;});}
+    const te=e.target.closest("[data-edit-team]");if(te){const t=teams.find(x=>String(x.id)===te.dataset.editTeam);if(!t)return;openDialog("Edit team",[{name:"name_en",label:"Team name (English)",value:t.name_en,required:true},{name:"name_bn",label:"দলের নাম (বাংলা)",value:t.name_bn||""},{name:"captain_name",label:"Captain name",value:t.captain_name||""},{name:"captain_photo_url",label:"Captain photo URL",value:t.captain_photo_url||""},{name:"captain_photo_file",label:"Or upload new captain photo",type:"file",accept:"image/*"},{name:"logo_url",label:"Team logo URL",value:t.logo_url||""},{name:"sort_order",label:"Display order",type:"number",value:t.sort_order||1,min:1},{name:"is_published",label:"Publish team?",type:"select",value:String(!!t.is_published),options:[{value:"false",label:"No — keep hidden"},{value:"true",label:"Yes — publish"}]}],async d=>{const {error}=await client.from("dcl_teams").update({name_en:d.name_en.trim(),name_bn:d.name_bn.trim()||null,captain_name:d.captain_name.trim()||null,captain_photo_url:(await uploadPhoto(d.captain_photo_file,"captains"))||d.captain_photo_url.trim()||null,logo_url:d.logo_url.trim()||null,sort_order:Number(d.sort_order||1),is_published:d.is_published==="true",updated_at:new Date().toISOString()}).eq("id",t.id);if(error)throw error;});}
     const td=e.target.closest("[data-delete-team]");if(td&&confirm("Delete this team?")){const {error}=await client.from("dcl_teams").delete().eq("id",td.dataset.deleteTeam);if(error)toast(error.message);else{toast("Team deleted");refreshAll();}}
     const me=e.target.closest("[data-edit-match]");if(me){const m=matches.find(x=>String(x.id)===me.dataset.editMatch);if(!m)return;openDialog("Edit match",[{name:"round_name",label:"Round",value:m.round_name,required:true},{name:"match_number",label:"Match number",type:"number",value:m.match_number||1},{name:"home_team_id",label:"Home team",type:"select",value:m.home_team_id||"",options:[{value:"",label:"TBD"},...teams.map(t=>({value:t.id,label:teamDisplayName(t)}))]},{name:"away_team_id",label:"Away team",type:"select",value:m.away_team_id||"",options:[{value:"",label:"TBD"},...teams.map(t=>({value:t.id,label:teamDisplayName(t)}))]},{name:"kickoff_at",label:"Kickoff date & time",type:"datetime-local",value:m.kickoff_at?new Date(m.kickoff_at).toISOString().slice(0,16):""},{name:"venue",label:"Venue",value:m.venue||""},{name:"status",label:"Status",type:"select",value:m.status||"upcoming",options:["upcoming","live","half_time","completed","postponed"].map(x=>({value:x,label:x}))}],async d=>{const {error}=await client.from("dcl_matches").update({round_name:d.round_name.trim(),match_number:Number(d.match_number)||null,home_team_id:d.home_team_id||null,away_team_id:d.away_team_id||null,kickoff_at:d.kickoff_at?new Date(d.kickoff_at).toISOString():null,venue:d.venue.trim()||null,status:d.status,updated_at:new Date().toISOString()}).eq("id",m.id);if(error)throw error;});}
     const md=e.target.closest("[data-delete-match]");if(md&&confirm("Delete this match?")){const {error}=await client.from("dcl_matches").delete().eq("id",md.dataset.deleteMatch);if(error)toast(error.message);else{toast("Match deleted");refreshAll();}}
@@ -421,7 +462,50 @@
   }
   $("#awardForm").addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await client.from("dcl_awards").insert({award_name:$("#awardTitle").value.trim(),recipient_name:$("#awardWinner").value.trim(),description:$("#awardDetails").value.trim()||null});if(error)throw error;e.target.reset();setMessage($("#awardMessage"),"Award published.");loadContent();}catch(err){setMessage($("#awardMessage"),err.message,true);}});
   $("#newsForm").addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await client.from("dcl_news").insert({title:$("#newsTitle").value.trim(),body:$("#newsBody").value.trim(),is_published:true});if(error)throw error;e.target.reset();setMessage($("#newsMessage"),"News published.");loadContent();}catch(err){setMessage($("#newsMessage"),err.message,true);}});
-  async function loadPlayers(){try{const [ps,ts]=await Promise.all([safeQuery("dcl_players"),safeQuery("dcl_teams")]);$("#playerTeam").innerHTML=ts.map(t=>`<option value="${t.id}">${escapeHtml(teamDisplayName(t))}</option>`).join("");$("#playersList").innerHTML=ps.map(p=>`<div class="event-list-item"><b>${escapeHtml(p.player_name)}</b> — ${escapeHtml(teamName(p.team_id))} ${p.jersey_number!=null?"#"+p.jersey_number:""} · ${escapeHtml(p.position||"Player")} · Apps ${p.appearances||0} · Assists ${p.assists||0} · MOTM ${p.man_of_match||0}<div class="table-actions" style="margin-top:8px"><button class="mini-btn" data-edit-player="${escapeHtml(p.id)}">Edit details</button><button class="mini-btn danger" data-delete-player="${escapeHtml(p.id)}">Delete</button></div></div>`).join("")||'<div class="empty">No players added yet.</div>';}catch(e){$("#playersList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}}
+  let allPlayers=[], playerTeamFilterValue="";
+  const PHOTO_BUCKET="dcl-photos";
+  async function uploadPhoto(file,folder){
+    if(!file||!file.size) return null;
+    if(!file.type.startsWith("image/")) throw new Error("Please choose an image file for the photo.");
+    if(file.size>5*1024*1024) throw new Error("Photo must be smaller than 5 MB.");
+    const ext=((file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,""))||"jpg";
+    const path=`${folder}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+    const {error}=await client.storage.from(PHOTO_BUCKET).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(error) throw new Error("Photo upload failed: "+error.message+". Check the dcl-photos Storage bucket and its policies.");
+    return client.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  function openDrawer(on){ $(".sidebar")?.classList.toggle("open",on); $("#sideBackdrop")?.classList.toggle("show",on); }
+  function closeDrawer(){ openDrawer(false); }
+  $("#menuToggle").addEventListener("click",()=>openDrawer(!$(".sidebar").classList.contains("open")));
+  $("#sideBackdrop").addEventListener("click",closeDrawer);
+  $("#mSignOutBtn").addEventListener("click",()=>$("#signOutBtn").click());
+  async function loadPlayers(){
+    try{
+      const [ps,ts]=await Promise.all([safeQuery("dcl_players"),safeQuery("dcl_teams")]);
+      allPlayers=ps;
+      const teamOpts=ts.map(t=>`<option value="${t.id}">${escapeHtml(teamDisplayName(t))}</option>`).join("");
+      $("#playerTeam").innerHTML=teamOpts;
+      $("#playerTeamFilter").innerHTML='<option value="">All teams</option>'+teamOpts;
+      $("#playerTeamFilter").value=playerTeamFilterValue;
+      renderPlayerList();
+    }catch(e){$("#playersList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
+  }
+  function renderPlayerList(){
+    const el=$("#playersList"); if(!el) return;
+    const team=$("#playerTeamFilter")?.value||"", q=($("#playerSearch")?.value||"").trim().toLowerCase();
+    playerTeamFilterValue=team;
+    if(!allPlayers.length){el.innerHTML='<div class="empty">No players added yet.</div>';return;}
+    const list=allPlayers.filter(p=>{
+      if(team&&String(p.team_id)!==String(team)) return false;
+      if(!q) return true;
+      return [p.player_name,p.jersey_number,p.position,p.bio,teamName(p.team_id)].filter(v=>v!=null).join(" ").toLowerCase().includes(q);
+    }).sort((a,b)=>teamName(a.team_id).localeCompare(teamName(b.team_id))||(Number(a.jersey_number)||999)-(Number(b.jersey_number)||999));
+    const head=`<p class="muted" style="margin:0 0 10px">${list.length} of ${allPlayers.length} players shown</p>`;
+    el.innerHTML=head+(list.length?list.map(p=>`<div class="event-list-item"><b>${escapeHtml(p.player_name)}</b> — ${escapeHtml(teamName(p.team_id))} ${p.jersey_number!=null?"#"+p.jersey_number:""} · ${escapeHtml(p.position||"Player")} · Apps ${p.appearances||0} · Assists ${p.assists||0} · MOTM ${p.man_of_match||0}<div class="table-actions" style="margin-top:8px"><button class="mini-btn" data-edit-player="${escapeHtml(p.id)}">Edit details</button><button class="mini-btn danger" data-delete-player="${escapeHtml(p.id)}">Delete</button></div></div>`).join(""):'<div class="empty">No players match this team or search.</div>');
+  }
+  $("#playerSearch").addEventListener("input",renderPlayerList);
+  $("#playerTeamFilter").addEventListener("change",renderPlayerList);
+  document.addEventListener("click",e=>{const tp=e.target.closest("[data-team-players]");if(!tp)return;playerTeamFilterValue=tp.dataset.teamPlayers;$("#playerSearch").value="";setPage("players");});
   $("#playerForm").addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await client.from("dcl_players").insert({player_name:$("#playerName").value.trim(),team_id:$("#playerTeam").value,jersey_number:$("#playerNumber").value===""?null:Number($("#playerNumber").value),photo_url:$("#playerPhotoUrl")?.value.trim()||null,position:$("#playerPosition").value||null,appearances:Number($("#playerAppearances").value||0),assists:Number($("#playerAssists").value||0),man_of_match:Number($("#playerMotm").value||0),bio:$("#playerBio").value.trim()||null});if(error)throw error;e.target.reset();$("#playerAppearances").value="0";$("#playerAssists").value="0";$("#playerMotm").value="0";setMessage($("#playerMessage"),"Player saved.");await loadPlayers();}catch(err){setMessage($("#playerMessage"),err.message,true);}});
   async function loadGallery(){try{const gs=await safeQuery("dcl_gallery");$("#galleryList").innerHTML=gs.map(g=>`<p class="event-list-item"><b>${escapeHtml(g.title||"Gallery item")}</b> — ${escapeHtml(g.media_type)} · ${g.is_published?"Published":"Hidden"}</p>`).join("")||'<div class="empty">No gallery items yet.</div>';}catch(e){$("#galleryList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}}
   $("#galleryForm").addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await client.from("dcl_gallery").insert({title:$("#galleryTitle").value.trim()||null,media_url:$("#galleryUrl").value.trim(),media_type:$("#galleryType").value,is_published:$("#galleryPublish").value==="true"});if(error)throw error;e.target.reset();setMessage($("#galleryMessage"),"Gallery item saved.");await loadGallery();}catch(err){setMessage($("#galleryMessage"),err.message,true);}});
@@ -435,4 +519,4 @@
   </script>
 <script src="shared/dcl-chrome.js" defer data-hide="header.topbar,footer.footer" data-lang="#langBN|#langEN"></script>
 </body>
-</html>
+  </html>
