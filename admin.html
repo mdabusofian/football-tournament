@@ -70,12 +70,10 @@
         <button class="nav-item" data-page="matches"><span>◷</span><span data-i18n="matches">Matches</span></button>
         <button class="nav-item" data-page="live"><span>●</span><span data-i18n="liveControl">Live control</span></button>
         <button class="nav-item" data-page="applications"><span>▤</span><span data-i18n="applications">Applications</span><i id="pendingBadge" class="count-badge">0</i></button>
-        <button class="nav-item" data-page="content"><span>✦</span><span data-i18n="content">Awards & News</span></button>
         <button class="nav-item" data-page="playerSubmissions"><span>▣</span><span>Player submissions</span><i id="playerSubmissionBadge" class="count-badge">0</i></button>
         <button class="nav-item" data-page="players"><span>♙</span><span>Players</span></button>
         <button class="nav-item" data-page="gallery"><span>▧</span><span>Gallery</span></button>
         <button class="nav-item" data-page="poster"><span>▣</span><span>Poster Studio</span></button>
-        <a class="nav-item" href="starting-xi.html"><span>⚽</span><span>Starting XI Poster</span></a>
       </nav>
       <div class="sidebar-bottom">
         <div class="admin-chip"><span class="avatar">A</span><span><b id="adminEmail">Admin</b><small data-i18n="administrator">Administrator</small></span></div>
@@ -302,7 +300,7 @@
       const roster=Array.isArray(s.players)?s.players:[];
       const names=roster.map(p=>`<li>${escapeHtml(p.player_name||"—")} ${p.jersey_number!==null&&p.jersey_number!==""?`<small>#${escapeHtml(p.jersey_number)}</small>`:""} <small>· ${escapeHtml(p.position||"Position not selected")}</small></li>`).join("");
       const pending=(s.status||"pending")==="pending";
-      return `<article class="event-list-item" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${escapeHtml(team?teamDisplayName(team):"Unknown team")}</b>${statusTag(s.status)}</div><p style="margin:8px 0">Captain: <b>${escapeHtml(s.captain_name||"—")}</b> · Phone: ${escapeHtml(s.phone||"—")}</p><p class="muted" style="margin:4px 0">Submitted: ${s.created_at?new Date(s.created_at).toLocaleString():"—"}</p><ol style="line-height:1.8;padding-left:22px">${names}</ol>${s.contact_note?`<p>Note: ${escapeHtml(s.contact_note)}</p>`:""}${pending?`<div class="table-actions"><button class="mini-btn" data-approve-player-submission="${escapeHtml(s.id)}">Approve & publish players</button><button class="mini-btn danger" data-reject-player-submission="${escapeHtml(s.id)}">Reject</button></div>`:""}</article>`;
+      return `<article class="event-list-item" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${escapeHtml(team?teamDisplayName(team):"Unknown team")}</b>${statusTag(s.status)}</div><p style="margin:8px 0">Captain: <b>${escapeHtml(s.captain_name||"—")}</b> · Phone: ${escapeHtml(s.phone||"—")}</p><p class="muted" style="margin:4px 0">Submitted: ${s.created_at?new Date(s.created_at).toLocaleString():"—"}</p><ol style="line-height:1.8;padding-left:22px">${names}</ol>${s.contact_note?`<p>Note: ${escapeHtml(s.contact_note)}</p>`:""}<div class="table-actions">${pending?`<button class="mini-btn" data-approve-player-submission="${escapeHtml(s.id)}">Approve & publish players</button><button class="mini-btn danger" data-reject-player-submission="${escapeHtml(s.id)}">Reject</button>`:""}<button class="mini-btn danger" data-delete-player-submission="${escapeHtml(s.id)}">Delete</button></div></article>`;
     }).join("");
   }
   $("#submissionSearch").addEventListener("input",renderPlayerSubmissions);
@@ -445,6 +443,8 @@
         toast("Players approved and published.");await Promise.all([loadPlayerSubmissions(),loadPlayers()]);
       }catch(err){toast(err.message);}
     }
+    const deleteSubmissionBtn=e.target.closest("[data-delete-player-submission]");
+    if(deleteSubmissionBtn){const s=playerSubmissions.find(x=>String(x.id)===deleteSubmissionBtn.dataset.deletePlayerSubmission);if(s&&confirm("Delete this submission? Its player names and details will be removed.")){const {error}=await client.from("dcl_player_submissions").delete().eq("id",s.id);if(error)toast(error.message);else{toast("Submission deleted");await loadPlayerSubmissions();}}}
     const rejectSubmissionBtn=e.target.closest("[data-reject-player-submission]");
     if(rejectSubmissionBtn){
       const s=playerSubmissions.find(x=>String(x.id)===rejectSubmissionBtn.dataset.rejectPlayerSubmission);
