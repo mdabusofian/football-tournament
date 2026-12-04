@@ -69,11 +69,9 @@
         <button class="nav-item" data-page="teams"><span>♧</span><span data-i18n="teams">Teams</span></button>
         <button class="nav-item" data-page="matches"><span>◷</span><span data-i18n="matches">Matches</span></button>
         <button class="nav-item" data-page="live"><span>●</span><span data-i18n="liveControl">Live control</span></button>
-        <button class="nav-item" data-page="applications"><span>▤</span><span data-i18n="applications">Applications</span><i id="pendingBadge" class="count-badge">0</i></button>
         <button class="nav-item" data-page="playerSubmissions"><span>▣</span><span>Player submissions</span><i id="playerSubmissionBadge" class="count-badge">0</i></button>
         <button class="nav-item" data-page="players"><span>♙</span><span>Players</span></button>
         <button class="nav-item" data-page="gallery"><span>▧</span><span>Gallery</span></button>
-        <button class="nav-item" data-page="poster"><span>▣</span><span>Poster Studio</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="admin-chip"><span class="avatar">A</span><span><b id="adminEmail">Admin</b><small data-i18n="administrator">Administrator</small></span></div>
@@ -249,6 +247,12 @@
   $("#sideNav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b){setPage(b.dataset.page);closeDrawer();}});
   document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(b)setPage(b.dataset.goto);});
   async function safeQuery(table,select="*"){const {data,error}=await client.from(table).select(select);if(error)throw error;return data||[];}
+  async function deleteRowVerified(table,id){
+    const {data,error}=await client.from(table).delete().eq("id",id).select();
+    if(error)throw error;
+    if(!data||!data.length)throw new Error("Delete did not go through. The record was not removed; check the Supabase delete policy for "+table+".");
+    return true;
+  }
   async function refreshAll(){
     try{
       [teams,matches,applications]=await Promise.all([safeQuery("dcl_teams"),safeQuery("dcl_matches"),safeQuery("dcl_team_applications")]);
@@ -444,14 +448,14 @@
       }catch(err){toast(err.message);}
     }
     const deleteSubmissionBtn=e.target.closest("[data-delete-player-submission]");
-    if(deleteSubmissionBtn){const s=playerSubmissions.find(x=>String(x.id)===deleteSubmissionBtn.dataset.deletePlayerSubmission);if(s&&confirm("Delete this submission? Its player names and details will be removed.")){const {error}=await client.from("dcl_player_submissions").delete().eq("id",s.id);if(error)toast(error.message);else{toast("Submission deleted");await loadPlayerSubmissions();}}}
+    if(deleteSubmissionBtn){const s=playerSubmissions.find(x=>String(x.id)===deleteSubmissionBtn.dataset.deletePlayerSubmission);if(s&&confirm("Delete this submission? Its player names and details will be removed.")){try{await deleteRowVerified("dcl_player_submissions",s.id);toast("Submission deleted");await loadPlayerSubmissions();}catch(err){toast(err.message);}}}
     const rejectSubmissionBtn=e.target.closest("[data-reject-player-submission]");
     if(rejectSubmissionBtn){
       const s=playerSubmissions.find(x=>String(x.id)===rejectSubmissionBtn.dataset.rejectPlayerSubmission);
       if(s&&confirm("Reject this player submission?")){const {error}=await client.from("dcl_player_submissions").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",s.id);if(error)toast(error.message);else{toast("Submission rejected");await loadPlayerSubmissions();}}
     }
     const te=e.target.closest("[data-edit-team]");if(te){const t=teams.find(x=>String(x.id)===te.dataset.editTeam);if(!t)return;openDialog("Edit team",[{name:"name_en",label:"Team name (English)",value:t.name_en,required:true},{name:"name_bn",label:"দলের নাম (বাংলা)",value:t.name_bn||""},{name:"captain_name",label:"Captain name",value:t.captain_name||""},{name:"captain_photo_url",label:"Captain photo URL",value:t.captain_photo_url||""},{name:"captain_photo_file",label:"Or upload new captain photo",type:"file",accept:"image/*"},{name:"logo_url",label:"Team logo URL",value:t.logo_url||""},{name:"sort_order",label:"Display order",type:"number",value:t.sort_order||1,min:1},{name:"is_published",label:"Publish team?",type:"select",value:String(!!t.is_published),options:[{value:"false",label:"No — keep hidden"},{value:"true",label:"Yes — publish"}]}],async d=>{const {error}=await client.from("dcl_teams").update({name_en:d.name_en.trim(),name_bn:d.name_bn.trim()||null,captain_name:d.captain_name.trim()||null,captain_photo_url:(await uploadPhoto(d.captain_photo_file,"captains"))||d.captain_photo_url.trim()||null,logo_url:d.logo_url.trim()||null,sort_order:Number(d.sort_order||1),is_published:d.is_published==="true",updated_at:new Date().toISOString()}).eq("id",t.id);if(error)throw error;});}
-    const td=e.target.closest("[data-delete-team]");if(td&&confirm("Delete this team?")){const {error}=await client.from("dcl_teams").delete().eq("id",td.dataset.deleteTeam);if(error)toast(error.message);else{toast("Team deleted");refreshAll();}}
+    const td=e.target.closest("[data-delete-team]");if(td&&confirm("Delete this team?")){try{await deleteRowVerified("dcl_teams",td.dataset.deleteTeam);toast("Team deleted");await refreshAll();}catch(err){toast(err.message);}}
     const me=e.target.closest("[data-edit-match]");if(me){const m=matches.find(x=>String(x.id)===me.dataset.editMatch);if(!m)return;openDialog("Edit match",[{name:"round_name",label:"Round",value:m.round_name,required:true},{name:"match_number",label:"Match number",type:"number",value:m.match_number||1},{name:"home_team_id",label:"Home team",type:"select",value:m.home_team_id||"",options:[{value:"",label:"TBD"},...teams.map(t=>({value:t.id,label:teamDisplayName(t)}))]},{name:"away_team_id",label:"Away team",type:"select",value:m.away_team_id||"",options:[{value:"",label:"TBD"},...teams.map(t=>({value:t.id,label:teamDisplayName(t)}))]},{name:"kickoff_at",label:"Kickoff date & time",type:"datetime-local",value:m.kickoff_at?new Date(m.kickoff_at).toISOString().slice(0,16):""},{name:"venue",label:"Venue",value:m.venue||""},{name:"status",label:"Status",type:"select",value:m.status||"upcoming",options:["upcoming","live","half_time","completed","postponed"].map(x=>({value:x,label:x}))}],async d=>{const {error}=await client.from("dcl_matches").update({round_name:d.round_name.trim(),match_number:Number(d.match_number)||null,home_team_id:d.home_team_id||null,away_team_id:d.away_team_id||null,kickoff_at:d.kickoff_at?new Date(d.kickoff_at).toISOString():null,venue:d.venue.trim()||null,status:d.status,updated_at:new Date().toISOString()}).eq("id",m.id);if(error)throw error;});}
     const md=e.target.closest("[data-delete-match]");if(md&&confirm("Delete this match?")){const {error}=await client.from("dcl_matches").delete().eq("id",md.dataset.deleteMatch);if(error)toast(error.message);else{toast("Match deleted");refreshAll();}}
     const ap=e.target.closest("[data-app-status]");if(ap){try{const app=applications.find(x=>String(x.id)===ap.dataset.appStatus);if(!app)throw new Error("Application not found");if(ap.dataset.status==="approved"){if(teams.length>=32)throw new Error("The 32 team slots are already full.");const exists=teams.some(t=>(t.name_en||"").trim().toLowerCase()===(app.team_name||"").trim().toLowerCase());if(!exists){const {error:te}=await client.from("dcl_teams").insert({name_en:app.team_name.trim(),is_published:true,sort_order:teams.length+1});if(te)throw te;}}const {error}=await client.from("dcl_team_applications").update({status:ap.dataset.status}).eq("id",ap.dataset.appStatus);if(error)throw error;toast(ap.dataset.status==="approved"?"Approved and added to Teams":"Application rejected");await refreshAll();}catch(err){toast(err.message);}}
