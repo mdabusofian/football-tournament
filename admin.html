@@ -333,7 +333,24 @@
     if(!selectedMatch){$("#liveMatchInfo").textContent="Select a match to manage its live status.";return;}
     $("#liveMatchInfo").innerHTML=`<b>${escapeHtml(teamName(selectedMatch.home_team_id))} vs ${escapeHtml(teamName(selectedMatch.away_team_id))}</b><p>${escapeHtml(selectedMatch.round_name||"")} · ${escapeHtml(selectedMatch.kickoff_at?new Date(selectedMatch.kickoff_at).toLocaleString():"")}</p>`;
     $("#liveScoreA").value=selectedMatch.home_score??0;$("#liveScoreB").value=selectedMatch.away_score??0;$("#livePenaltyA").value=selectedMatch.penalty_home_score??"";$("#livePenaltyB").value=selectedMatch.penalty_away_score??"";$("#liveVenue").value=selectedMatch.venue??"";$("#liveMinute").value=selectedMatch.match_minute??"";$("#liveStatus").value=selectedMatch.status||"scheduled";$("#liveWinner").innerHTML=`<option value="">Auto from score</option>${[[selectedMatch.home_team_id,teamName(selectedMatch.home_team_id)],[selectedMatch.away_team_id,teamName(selectedMatch.away_team_id)]].filter(x=>x[0]).map(x=>`<option value="${escapeHtml(x[0])}">${escapeHtml(x[1])}</option>`).join("")}`;$("#liveWinner").value=selectedMatch.winner_team_id||"";
-    $("#eventTeam").innerHTML='<option value="">Select team</option>'+[selectedMatch.home_team_id,selectedMatch.away_team_id].filter(Boolean).map(id=>`<option value="${escapeHtml(id)}">${escapeHtml(teamName(id))}</option>`).join("");
+    // Resolve the two sides from the selected fixture. Older/manual fixtures may
+    // use alternate property names, so support those as well.
+    const eventSideIds = [
+      selectedMatch.home_team_id ?? selectedMatch.homeTeamId ?? selectedMatch.team_a_id ?? selectedMatch.teamAId ?? selectedMatch.home_team?.id ?? selectedMatch.team_a?.id,
+      selectedMatch.away_team_id ?? selectedMatch.awayTeamId ?? selectedMatch.team_b_id ?? selectedMatch.teamBId ?? selectedMatch.away_team?.id ?? selectedMatch.team_b?.id
+    ].filter(id => id !== null && id !== undefined && String(id).trim() !== "");
+    const uniqueEventSideIds = [...new Set(eventSideIds.map(String))];
+    const eventTeams = uniqueEventSideIds.length
+      ? uniqueEventSideIds.map(id => teams.find(t => String(t.id) === id)).filter(Boolean)
+      : teams.filter(t => t.is_published !== false);
+    const eventTeamSelect = $("#eventTeam");
+    eventTeamSelect.innerHTML = '<option value="">Select team</option>' + eventTeams.map(t =>
+      `<option value="${escapeHtml(t.id)}">${escapeHtml(teamDisplayName(t))}</option>`
+    ).join("");
+    if (!eventTeams.length) {
+      eventTeamSelect.innerHTML = '<option value="">No teams assigned to this match</option>';
+    }
+    $("#eventPlayer").innerHTML = '<option value="">Select player</option>';
     populateEventPlayers();
     loadEvents();
   }
@@ -343,7 +360,11 @@
     if(!sel)return;
     try{
       if(!allPlayers.length) allPlayers=await safeQuery("dcl_players");
-      const rows=allPlayers.filter(p=>teamId && String(p.team_id)===String(teamId));
+      let rows=allPlayers.filter(p=>teamId && String(p.team_id)===String(teamId));
+      if(teamId && !rows.length){
+        const freshPlayers=await safeQuery("dcl_players");
+        if(freshPlayers.length){allPlayers=freshPlayers;rows=allPlayers.filter(p=>String(p.team_id)===String(teamId));}
+      }
       sel.innerHTML='<option value="">Select player</option>'+rows.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.player_name)}${p.jersey_number!=null?' (#'+escapeHtml(p.jersey_number)+')':''}</option>`).join("");
       if(!rows.length)sel.innerHTML='<option value="">No players for this team</option>';
     }catch(err){sel.innerHTML='<option value="">Players unavailable</option>';setMessage($("#eventMessage"),err.message,true);}
